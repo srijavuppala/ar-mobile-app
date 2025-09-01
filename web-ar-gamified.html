@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 AR Mobile Game - Gamified Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+        
+        /* Header with Game Info */
+        .game-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .game-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .game-stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .stat-item {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 15px;
+            min-width: 80px;
+        }
+        
+        .stat-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+        
+        /* AR Viewport */
+        .ar-viewport {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .ar-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        /* Detected Planes */
+        .detected-plane {
+            position: absolute;
+            background: rgba(0, 150, 255, 0.3);
+            border: 2px solid rgba(0, 150, 255, 0.8);
+            border-radius: 10px;
+            animation: planePulse 2s infinite;
+        }
+        
+        @keyframes planePulse {
+            0% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.02); }
+            100% { opacity: 0.3; transform: scale(1); }
+        }
+        
+        /* Placed Objects */
+        .placed-object {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            pointer-events: all;
+            transition: all 0.3s ease;
+            animation: objectSpawn 0.5s ease-out;
+        }
+        
+        @keyframes objectSpawn {
+            0% { transform: scale(0) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+            100% { transform: scale(1) rotate(360deg); opacity: 1; }
+        }
+        
+        .placed-object:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        .object-cube { background: linear-gradient(45deg, #ff6b6b, #ffa500); }
+        .object-sphere { background: linear-gradient(45deg, #4ecdc4, #44a08d); }
+        .object-pyramid { background: linear-gradient(45deg, #45b7d1, #96c93d); }
+        
+        /* Placement Cursor */
+        .placement-cursor {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #00ff00;
+            border-radius: 50%;
+            background: rgba(0, 255, 0, 0.2);
+            animation: cursorPulse 1s infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes cursorPulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        
+        /* Game Controls */
+        .game-controls {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .object-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .object-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .object-btn.active {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+            transform: scale(1.1);
+        }
+        
+        .object-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .cube { background: #ff6b6b; }
+        .sphere { background: #4ecdc4; }
+        .pyramid { background: #45b7d1; }
+        
+        .game-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ffa500);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, #ff4757, #ff3838);
+        }
+        
+        /* Progress Bar */
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .progress-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00ff00);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: progressShine 2s infinite;
+        }
+        
+        @keyframes progressShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Combo Display */
+        .combo-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .combo-display.active {
+            opacity: 1;
+            animation: comboBounce 0.5s ease-out;
+        }
+        
+        @keyframes comboBounce {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        /* Achievement Notification */
+        .achievement-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #000;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(400px);
+            transition: transform 0.5s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+        
+        .achievement-notification.show {
+            transform: translateX(0);
+        }
+        
+        .achievement-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .achievement-description {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        /* Level Up Animation */
+        .level-up-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1000;
+        }
+        
+        .level-up-animation.active {
+            opacity: 1;
+            animation: levelUpBounce 1s ease-out;
+        }
+        
+        @keyframes levelUpBounce {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        /* Game Over Panel */
+        .game-over-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+        }
+        
+        .game-over-panel.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .game-over-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .game-over-title {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+        }
+        
+        .game-over-stats {
+            margin: 20px 0;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .game-header {
+                padding: 10px 15px;
+            }
+            
+            .game-title {
+                font-size: 1.4em;
+            }
+            
+            .game-stats {
+                gap: 10px;
+            }
+            
+            .stat-item {
+                padding: 6px 10px;
+                min-width: 60px;
+            }
+            
+            .game-controls {
+                padding: 15px;
+            }
+            
+            .progress-bar {
+                width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Game Header -->
+        <div class="game-header">
+            <div class="game-title">🎮 AR Mobile Game</div>
+            <div class="game-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">Score</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="level">1</div>
+                    <div class="stat-label">Level</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="lives">3</div>
+                    <div class="stat-label">Lives</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="time">60</div>
+                    <div class="stat-label">Time</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AR Viewport -->
+        <div class="ar-viewport" id="arViewport">
+            <!-- Simulated camera feed -->
+            <div class="camera-feed" style="background: linear-gradient(45deg, #1e3c72, #2a5298); display: flex; align-items: center; justify-content: center; font-size: 24px; color: rgba(255,255,255,0.3);">
+                📱 AR Camera Feed
+            </div>
+            
+            <!-- AR Overlay -->
+            <div class="ar-overlay" id="arOverlay">
+                <!-- Detected planes -->
+                <div class="detected-plane" style="top: 20%; left: 10%; width: 200px; height: 150px;"></div>
+                <div class="detected-plane" style="top: 60%; right: 15%; width: 180px; height: 120px;"></div>
+                <div class="detected-plane" style="bottom: 20%; left: 20%; width: 160px; height: 100px;"></div>
+                
+                <!-- Placement cursor -->
+                <div class="placement-cursor" id="placementCursor"></div>
+            </div>
+            
+            <!-- Combo Display -->
+            <div class="combo-display" id="comboDisplay"></div>
+            
+            <!-- Level Up Animation -->
+            <div class="level-up-animation" id="levelUpAnimation"></div>
+        </div>
+        
+        <!-- Game Controls -->
+        <div class="game-controls">
+            <div class="object-selector">
+                <span style="margin-right: 10px; font-weight: bold;">Objects:</span>
+                <div class="object-btn cube active" data-object="cube" onclick="selectObject('cube')">⬜</div>
+                <div class="object-btn sphere" data-object="sphere" onclick="selectObject('sphere')">🔵</div>
+                <div class="object-btn pyramid" data-object="pyramid" onclick="selectObject('pyramid')">🔺</div>
+            </div>
+            
+            <div class="progress-container">
+                <span style="font-weight: bold;">Progress:</span>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+            
+            <div class="game-buttons">
+                <button class="btn btn-secondary" onclick="pauseGame()">⏸️ Pause</button>
+                <button class="btn btn-danger" onclick="clearAllObjects()">🗑️ Clear</button>
+                <button class="btn" onclick="showAchievements()">🏆 Achievements</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Achievement Notification -->
+    <div class="achievement-notification" id="achievementNotification">
+        <div class="achievement-title" id="achievementTitle">Achievement Unlocked!</div>
+        <div class="achievement-description" id="achievementDescription">You've unlocked a new achievement!</div>
+    </div>
+    
+    <!-- Game Over Panel -->
+    <div class="game-over-panel" id="gameOverPanel">
+        <div class="game-over-content">
+            <div class="game-over-title">🎉 Game Over!</div>
+            <div class="game-over-stats">
+                <div class="stat-row">
+                    <span>Final Score:</span>
+                    <span id="finalScore">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Level Reached:</span>
+                    <span id="finalLevel">1</span>
+                </div>
+                <div class="stat-row">
+                    <span>Objects Placed:</span>
+                    <span id="finalObjects">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Max Combo:</span>
+                    <span id="finalCombo">0</span>
+                </div>
+            </div>
+            <div class="game-buttons">
+                <button class="btn" onclick="restartGame()">🔄 Play Again</button>
+                <button class="btn btn-secondary" onclick="showMainMenu()">🏠 Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            score: 0,
+            level: 1,
+            lives: 3,
+            time: 60,
+            combo: 0,
+            maxCombo: 0,
+            objectsPlaced: 0,
+            currentObject: 'cube',
+            isGameActive: true,
+            isPaused: false,
+            gameStartTime: Date.now(),
+            lastPlacementTime: 0,
+            placedObjects: [],
+            achievements: [],
+            gameMode: 'FreePlay'
+        };
+        
+        // Achievement System
+        const achievements = [
+            { id: 'first_score', name: 'First Steps', description: 'Score your first 100 points', target: 100, unlocked: false, reward: 50 },
+            { id: 'object_placer', name: 'Object Placer', description: 'Place 10 objects', target: 10, unlocked: false, reward: 100 },
+            { id: 'combo_starter', name: 'Combo Starter', description: 'Achieve a 3x combo', target: 3, unlocked: false, reward: 75 },
+            { id: 'level_up', name: 'Level Up', description: 'Reach level 2', target: 2, unlocked: false, reward: 100 },
+            { id: 'score_master', name: 'Score Master', description: 'Reach 1000 points', target: 1000, unlocked: false, reward: 200 },
+            { id: 'combo_master', name: 'Combo Master', description: 'Achieve a 10x combo', target: 10, unlocked: false, reward: 250 },
+            { id: 'architect', name: 'Architect', description: 'Create a line formation', target: 1, unlocked: false, reward: 500 },
+            { id: 'collector', name: 'Collector', description: 'Unlock 5 achievements', target: 5, unlocked: false, reward: 1000 }
+        ];
+        
+        // Object emojis and properties
+        const objectTypes = {
+            cube: { emoji: '⬜', color: '#ff6b6b', points: 10 },
+            sphere: { emoji: '🔵', color: '#4ecdc4', points: 15 },
+            pyramid: { emoji: '🔺', color: '#45b7d1', points: 20 }
+        };
+        
+        // Initialize game
+        function initGame() {
+            updateUI();
+            startGameLoop();
+            loadGameData();
+        }
+        
+        // Game loop
+        function startGameLoop() {
+            setInterval(() => {
+                if (gameState.isGameActive && !gameState.isPaused) {
+                    updateGameTime();
+                    checkAchievements();
+                    updateUI();
+                }
+            }, 1000);
+        }
+        
+        // Update game time
+        function updateGameTime() {
+            if (gameState.time > 0) {
+                gameState.time--;
+            } else {
+                endGame();
+            }
+        }
+        
+        // Update UI
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score.toLocaleString();
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('lives').textContent = gameState.lives;
+            document.getElementById('time').textContent = gameState.time;
+            
+            // Update progress bar
+            const progressFill = document.getElementById('progressFill');
+            const progress = (gameState.score % 1000) / 1000 * 100;
+            progressFill.style.width = progress + '%';
+            
+            // Update combo display
+            const comboDisplay = document.getElementById('comboDisplay');
+            if (gameState.combo > 1) {
+                comboDisplay.textContent = `Combo x${gameState.combo}!`;
+                comboDisplay.classList.add('active');
+                setTimeout(() => comboDisplay.classList.remove('active'), 1000);
+            }
+        }
+        
+        // Object selection
+        function selectObject(objectType) {
+            gameState.currentObject = objectType;
+            
+            // Update active button
+            document.querySelectorAll('.object-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-object="${objectType}"]`).classList.add('active');
+        }
+        
+        // Place object
+        function placeObject(x, y) {
+            if (!gameState.isGameActive || gameState.isPaused) return;
+            
+            const objectType = gameState.currentObject;
+            const objectData = objectTypes[objectType];
+            
+            // Create object element
+            const object = document.createElement('div');
+            object.className = `placed-object object-${objectType}`;
+            object.style.left = (x - 30) + 'px';
+            object.style.top = (y - 30) + 'px';
+            object.textContent = objectData.emoji;
+            object.onclick = () => removeObject(object);
+            
+            // Add to overlay
+            document.getElementById('arOverlay').appendChild(object);
+            gameState.placedObjects.push(object);
+            
+            // Calculate score
+            let score = objectData.points;
+            
+            // Combo bonus
+            if (gameState.combo > 1) {
+                score *= Math.min(gameState.combo, 5);
+            }
+            
+            // Speed bonus
+            const timeSinceLastPlacement = Date.now() - gameState.lastPlacementTime;
+            if (timeSinceLastPlacement < 2000) {
+                score += 25;
+            }
+            
+            // Update game state
+            gameState.score += score;
+            gameState.objectsPlaced++;
+            gameState.lastPlacementTime = Date.now();
+            
+            // Update combo
+            if (timeSinceLastPlacement < 3000) {
+                gameState.combo++;
+            } else {
+                gameState.combo = 1;
+            }
+            
+            if (gameState.combo > gameState.maxCombo) {
+                gameState.maxCombo = gameState.combo;
+            }
+            
+            // Check for level up
+            checkLevelUp();
+            
+            // Check for special formations
+            checkFormations(x, y);
+            
+            // Play sound effect
+            playSound('place');
+            
+            // Animate score
+            animateScore(score);
+        }
+        
+        // Remove object
+        function removeObject(object) {
+            const index = gameState.placedObjects.indexOf(object);
+            if (index > -1) {
+                gameState.placedObjects.splice(index, 1);
+                object.remove();
+                playSound('remove');
+            }
+        }
+        
+        // Check level up
+        function checkLevelUp() {
+            const newLevel = Math.floor(gameState.score / 1000) + 1;
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                showLevelUpAnimation();
+                playSound('levelup');
+            }
+        }
+        
+        // Check formations
+        function checkFormations(x, y) {
+            // Simple line detection
+            if (isFormingLine(x, y)) {
+                gameState.score += 100;
+                showBonusMessage('Line Formation!', '#00ff00');
+                playSound('bonus');
+            }
+            
+            // Simple circle detection
+            if (isFormingCircle(x, y)) {
+                gameState.score += 200;
+                showBonusMessage('Circle Formation!', '#ff00ff');
+                playSound('bonus');
+            }
+        }
+        
+        // Check if forming a line
+        function isFormingLine(x, y) {
+            if (gameState.placedObjects.length < 3) return false;
+            
+            // Simple line detection logic
+            const positions = gameState.placedObjects.map(obj => ({
+                x: parseInt(obj.style.left) + 30,
+                y: parseInt(obj.style.top) + 30
+            }));
+            positions.push({ x, y });
+            
+            // Check if positions are roughly in a line
+            return checkLinearAlignment(positions);
+        }
+        
+        // Check if forming a circle
+        function isFormingCircle(x, y) {
+            if (gameState.placedObjects.length < 4) return false;
+            
+            // Simple circle detection logic
+            const positions = gameState.placedObjects.map(obj => ({
+                x: parseInt(obj.style.left) + 30,
+                y: parseInt(obj.style.top) + 30
+            }));
+            positions.push({ x, y });
+            
+            // Calculate center
+            const centerX = positions.reduce((sum, pos) => sum + pos.x, 0) / positions.length;
+            const centerY = positions.reduce((sum, pos) => sum + pos.y, 0) / positions.length;
+            
+            // Check if all points are roughly the same distance from center
+            const distances = positions.map(pos => 
+                Math.sqrt((pos.x - centerX) ** 2 + (pos.y - centerY) ** 2)
+            );
+            
+            const avgDistance = distances.reduce((sum, dist) => sum + dist, 0) / distances.length;
+            const tolerance = 50;
+            
+            return distances.every(dist => Math.abs(dist - avgDistance) < tolerance);
+        }
+        
+        // Check linear alignment
+        function checkLinearAlignment(positions) {
+            if (positions.length < 3) return false;
+            
+            // Calculate the line direction
+            const dx = positions[1].x - positions[0].x;
+            const dy = positions[1].y - positions[0].y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            
+            if (length === 0) return false;
+            
+            const lineDirX = dx / length;
+            const lineDirY = dy / length;
+            
+            // Check if all other points are roughly on this line
+            const tolerance = 30;
+            for (let i = 2; i < positions.length; i++) {
+                const toPointX = positions[i].x - positions[0].x;
+                const toPointY = positions[i].y - positions[0].y;
+                const distance = Math.abs(toPointX * lineDirY - toPointY * lineDirX);
+                if (distance > tolerance) return false;
+            }
+            
+            return true;
+        }
+        
+        // Check achievements
+        function checkAchievements() {
+            achievements.forEach(achievement => {
+                if (achievement.unlocked) return;
+                
+                let shouldUnlock = false;
+                
+                switch (achievement.id) {
+                    case 'first_score':
+                        shouldUnlock = gameState.score >= achievement.target;
+                        break;
+                    case 'object_placer':
+                        shouldUnlock = gameState.objectsPlaced >= achievement.target;
+                        break;
+                    case 'combo_starter':
+                        shouldUnlock = gameState.combo >= achievement.target;
+                        break;
+                    case 'level_up':
+                        shouldUnlock = gameState.level >= achievement.target;
+                        break;
+                    case 'score_master':
+                        shouldUnlock = gameState.score >= achievement.target;
+                        break;
+                    case 'combo_master':
+                        shouldUnlock = gameState.maxCombo >= achievement.target;
+                        break;
+                    case 'architect':
+                        // This would need to be tracked separately
+                        break;
+                    case 'collector':
+                        shouldUnlock = gameState.achievements.length >= achievement.target;
+                        break;
+                }
+                
+                if (shouldUnlock) {
+                    unlockAchievement(achievement);
+                }
+            });
+        }
+        
+        // Unlock achievement
+        function unlockAchievement(achievement) {
+            achievement.unlocked = true;
+            gameState.achievements.push(achievement);
+            gameState.score += achievement.reward;
+            
+            showAchievementNotification(achievement);
+            playSound('achievement');
+        }
+        
+        // Show achievement notification
+        function showAchievementNotification(achievement) {
+            const notification = document.getElementById('achievementNotification');
+            const title = document.getElementById('achievementTitle');
+            const description = document.getElementById('achievementDescription');
+            
+            title.textContent = `🏆 ${achievement.name}`;
+            description.textContent = achievement.description;
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Show level up animation
+        function showLevelUpAnimation() {
+            const animation = document.getElementById('levelUpAnimation');
+            animation.textContent = `Level ${gameState.level}!`;
+            animation.classList.add('active');
+            
+            setTimeout(() => {
+                animation.classList.remove('active');
+            }, 1000);
+        }
+        
+        // Show bonus message
+        function showBonusMessage(message, color) {
+            const bonusText = document.createElement('div');
+            bonusText.textContent = message;
+            bonusText.style.position = 'fixed';
+            bonusText.style.top = '50%';
+            bonusText.style.left = '50%';
+            bonusText.style.transform = 'translate(-50%, -50%)';
+            bonusText.style.color = color;
+            bonusText.style.fontSize = '2em';
+            bonusText.style.fontWeight = 'bold';
+            bonusText.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+            bonusText.style.pointerEvents = 'none';
+            bonusText.style.zIndex = '1000';
+            
+            document.body.appendChild(bonusText);
+            
+            // Animate
+            bonusText.style.animation = 'comboBounce 1s ease-out';
+            
+            setTimeout(() => {
+                bonusText.remove();
+            }, 1000);
+        }
+        
+        // Animate score
+        function animateScore(score) {
+            const scoreElement = document.getElementById('score');
+            scoreElement.style.animation = 'comboBounce 0.5s ease-out';
+            setTimeout(() => scoreElement.style.animation = '', 500);
+        }
+        
+        // Clear all objects
+        function clearAllObjects() {
+            gameState.placedObjects.forEach(obj => obj.remove());
+            gameState.placedObjects = [];
+            gameState.combo = 0;
+            playSound('clear');
+        }
+        
+        // Pause game
+        function pauseGame() {
+            gameState.isPaused = !gameState.isPaused;
+            playSound('button');
+        }
+        
+        // End game
+        function endGame() {
+            gameState.isGameActive = false;
+            
+            // Update final stats
+            document.getElementById('finalScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('finalLevel').textContent = gameState.level;
+            document.getElementById('finalObjects').textContent = gameState.objectsPlaced;
+            document.getElementById('finalCombo').textContent = gameState.maxCombo;
+            
+            // Show game over panel
+            document.getElementById('gameOverPanel').classList.add('show');
+            
+            // Save game data
+            saveGameData();
+            
+            playSound('gameover');
+        }
+        
+        // Restart game
+        function restartGame() {
+            // Reset game state
+            gameState = {
+                score: 0,
+                level: 1,
+                lives: 3,
+                time: 60,
+                combo: 0,
+                maxCombo: 0,
+                objectsPlaced: 0,
+                currentObject: 'cube',
+                isGameActive: true,
+                isPaused: false,
+                gameStartTime: Date.now(),
+                lastPlacementTime: 0,
+                placedObjects: [],
+                achievements: [...gameState.achievements], // Keep unlocked achievements
+                gameMode: 'FreePlay'
+            };
+            
+            // Clear objects
+            clearAllObjects();
+            
+            // Hide game over panel
+            document.getElementById('gameOverPanel').classList.remove('show');
+            
+            // Reset UI
+            updateUI();
+            
+            playSound('button');
+        }
+        
+        // Show main menu
+        function showMainMenu() {
+            document.getElementById('gameOverPanel').classList.remove('show');
+            playSound('button');
+        }
+        
+        // Show achievements
+        function showAchievements() {
+            const unlockedCount = gameState.achievements.length;
+            const totalCount = achievements.length;
+            alert(`Achievements: ${unlockedCount}/${totalCount}\n\nUnlocked:\n${gameState.achievements.map(a => `🏆 ${a.name}`).join('\n')}`);
+            playSound('button');
+        }
+        
+        // Play sound (simulated)
+        function playSound(soundType) {
+            // In a real game, this would play actual audio files
+            console.log(`Playing sound: ${soundType}`);
+        }
+        
+        // Save game data
+        function saveGameData() {
+            const gameData = {
+                highScore: Math.max(gameState.score, localStorage.getItem('highScore') || 0),
+                totalGames: (parseInt(localStorage.getItem('totalGames')) || 0) + 1,
+                totalScore: (parseInt(localStorage.getItem('totalScore')) || 0) + gameState.score,
+                achievements: gameState.achievements.map(a => a.id)
+            };
+            
+            localStorage.setItem('highScore', gameData.highScore);
+            localStorage.setItem('totalGames', gameData.totalGames);
+            localStorage.setItem('totalScore', gameData.totalScore);
+            localStorage.setItem('achievements', JSON.stringify(gameData.achievements));
+        }
+        
+        // Load game data
+        function loadGameData() {
+            const highScore = localStorage.getItem('highScore') || 0;
+            const totalGames = localStorage.getItem('totalGames') || 0;
+            const totalScore = localStorage.getItem('totalScore') || 0;
+            const savedAchievements = JSON.parse(localStorage.getItem('achievements') || '[]');
+            
+            // Restore unlocked achievements
+            savedAchievements.forEach(achievementId => {
+                const achievement = achievements.find(a => a.id === achievementId);
+                if (achievement) {
+                    achievement.unlocked = true;
+                    gameState.achievements.push(achievement);
+                }
+            });
+        }
+        
+        // Event listeners
+        document.getElementById('arViewport').addEventListener('mousemove', (e) => {
+            const cursor = document.getElementById('placementCursor');
+            cursor.style.left = (e.clientX - 20) + 'px';
+            cursor.style.top = (e.clientY - 20) + 'px';
+        });
+        
+        document.getElementById('arViewport').addEventListener('click', (e) => {
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            placeObject(x, y);
+        });
+        
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+        
+        // Simulate plane detection animation
+        setInterval(() => {
+            const planes = document.querySelectorAll('.detected-plane');
+            planes.forEach(plane => {
+                const randomX = Math.random() * 20;
+                const randomY = Math.random() * 20;
+                plane.style.transform = `translate(${randomX}px, ${randomY}px)`;
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

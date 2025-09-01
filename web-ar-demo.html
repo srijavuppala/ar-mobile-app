@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Mobile App Demo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow: hidden;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+        
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+        }
+        
+        .ar-viewport {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .ar-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .detected-plane {
+            position: absolute;
+            background: rgba(0, 150, 255, 0.3);
+            border: 2px solid rgba(0, 150, 255, 0.8);
+            border-radius: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0.3; }
+        }
+        
+        .placed-object {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #ff6b6b, #ffa500);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            animation: bounce 0.5s ease-out;
+            cursor: pointer;
+            pointer-events: all;
+        }
+        
+        @keyframes bounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .placement-cursor {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #00ff00;
+            border-radius: 50%;
+            background: rgba(0, 255, 0, 0.2);
+            animation: cursorPulse 1s infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes cursorPulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        
+        .controls {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ffa500);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .status {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .object-counter {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            z-index: 1000;
+        }
+        
+        .instructions h3 {
+            margin-top: 0;
+            color: #00ff00;
+        }
+        
+        .instructions button {
+            margin-top: 20px;
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .object-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .object-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .object-btn.active {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+        
+        .cube { background: #ff6b6b; }
+        .sphere { background: #4ecdc4; }
+        .pyramid { background: #45b7d1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 AR Mobile App Demo</h1>
+            <p>Tap anywhere to place 3D objects in your environment!</p>
+        </div>
+        
+        <div class="ar-viewport" id="arViewport">
+            <!-- Simulated camera feed -->
+            <div class="camera-feed" style="background: linear-gradient(45deg, #1e3c72, #2a5298); display: flex; align-items: center; justify-content: center; font-size: 24px; color: rgba(255,255,255,0.3);">
+                📱 Camera Feed Simulation
+            </div>
+            
+            <!-- AR Overlay -->
+            <div class="ar-overlay" id="arOverlay">
+                <!-- Detected planes will appear here -->
+                <div class="detected-plane" style="top: 20%; left: 10%; width: 200px; height: 150px;"></div>
+                <div class="detected-plane" style="top: 60%; right: 15%; width: 180px; height: 120px;"></div>
+                <div class="detected-plane" style="bottom: 20%; left: 20%; width: 160px; height: 100px;"></div>
+                
+                <!-- Placement cursor -->
+                <div class="placement-cursor" id="placementCursor"></div>
+            </div>
+            
+            <!-- Instructions overlay -->
+            <div class="instructions" id="instructions">
+                <h3>🎯 AR Demo Instructions</h3>
+                <p>This is a simulation of the AR mobile app!</p>
+                <ul style="text-align: left; margin: 20px 0;">
+                    <li>Move your mouse to see the placement cursor</li>
+                    <li>Click anywhere to place 3D objects</li>
+                    <li>Use the object selector to choose different shapes</li>
+                    <li>Click "Clear All" to remove all objects</li>
+                </ul>
+                <button onclick="startDemo()">Start AR Demo</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="object-selector">
+                <span style="margin-right: 10px;">Objects:</span>
+                <div class="object-btn cube active" data-object="cube" onclick="selectObject('cube')">⬜</div>
+                <div class="object-btn sphere" data-object="sphere" onclick="selectObject('sphere')">🔵</div>
+                <div class="object-btn pyramid" data-object="pyramid" onclick="selectObject('pyramid')">🔺</div>
+            </div>
+            
+            <div class="status" id="status">
+                AR Ready - Click to place objects!
+            </div>
+            
+            <div class="object-counter" id="objectCounter">
+                Objects: 0
+            </div>
+            
+            <button class="btn" onclick="clearAllObjects()">Clear All</button>
+        </div>
+    </div>
+
+    <script>
+        let placedObjects = [];
+        let currentObject = 'cube';
+        let objectCount = 0;
+        
+        // Object emojis
+        const objectEmojis = {
+            cube: '⬜',
+            sphere: '🔵',
+            pyramid: '🔺'
+        };
+        
+        function startDemo() {
+            document.getElementById('instructions').classList.add('hidden');
+            document.getElementById('status').textContent = 'AR Demo Active - Click to place objects!';
+        }
+        
+        function selectObject(objectType) {
+            currentObject = objectType;
+            
+            // Update active button
+            document.querySelectorAll('.object-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-object="${objectType}"]`).classList.add('active');
+        }
+        
+        function placeObject(x, y) {
+            const object = document.createElement('div');
+            object.className = 'placed-object';
+            object.style.left = (x - 30) + 'px';
+            object.style.top = (y - 30) + 'px';
+            object.textContent = objectEmojis[currentObject];
+            object.onclick = () => removeObject(object);
+            
+            document.getElementById('arOverlay').appendChild(object);
+            placedObjects.push(object);
+            objectCount++;
+            
+            updateObjectCounter();
+            updateStatus(`Placed ${currentObject} at (${Math.round(x)}, ${Math.round(y)})`);
+        }
+        
+        function removeObject(object) {
+            const index = placedObjects.indexOf(object);
+            if (index > -1) {
+                placedObjects.splice(index, 1);
+                objectCount--;
+                object.remove();
+                updateObjectCounter();
+                updateStatus('Object removed');
+            }
+        }
+        
+        function clearAllObjects() {
+            placedObjects.forEach(obj => obj.remove());
+            placedObjects = [];
+            objectCount = 0;
+            updateObjectCounter();
+            updateStatus('All objects cleared');
+        }
+        
+        function updateObjectCounter() {
+            document.getElementById('objectCounter').textContent = `Objects: ${objectCount}`;
+        }
+        
+        function updateStatus(message) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            setTimeout(() => {
+                status.textContent = 'AR Ready - Click to place objects!';
+            }, 2000);
+        }
+        
+        // Mouse movement for cursor
+        document.getElementById('arViewport').addEventListener('mousemove', (e) => {
+            const cursor = document.getElementById('placementCursor');
+            cursor.style.left = (e.clientX - 20) + 'px';
+            cursor.style.top = (e.clientY - 20) + 'px';
+        });
+        
+        // Click to place objects
+        document.getElementById('arViewport').addEventListener('click', (e) => {
+            if (!document.getElementById('instructions').classList.contains('hidden')) return;
+            
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            placeObject(x, y);
+        });
+        
+        // Simulate plane detection animation
+        setInterval(() => {
+            const planes = document.querySelectorAll('.detected-plane');
+            planes.forEach(plane => {
+                const randomX = Math.random() * 20;
+                const randomY = Math.random() * 20;
+                plane.style.transform = `translate(${randomX}px, ${randomY}px)`;
+            });
+        }, 3000);
+        
+        // Initialize
+        updateObjectCounter();
+    </script>
+</body>
+</html>

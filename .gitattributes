@@ -1,0 +1,212 @@
+# Unity .gitattributes
+# This file is used to configure git attributes for Unity projects
+# https://git-scm.com/docs/gitattributes
+
+# Unity generated files
+*.cs diff=csharp
+*.shader diff=text
+*.cginc diff=text
+*.cg diff=text
+*.hlsl diff=text
+
+# Unity meta files
+*.meta text=auto
+
+# Unity asset files
+*.asset text=auto
+*.prefab text=auto
+*.mat text=auto
+*.controller text=auto
+*.anim text=auto
+*.unity text=auto
+*.unitypackage text=auto
+
+# Unity scene files
+*.unity text=auto
+
+# Unity script files
+*.cs text=auto
+*.js text=auto
+*.boo text=auto
+
+# Unity shader files
+*.shader text=auto
+*.cginc text=auto
+*.cg text=auto
+*.hlsl text=auto
+
+# Unity texture files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.tga binary
+*.tiff binary
+*.psd binary
+*.exr binary
+
+# Unity audio files
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.aiff binary
+*.aif binary
+*.mod binary
+*.it binary
+*.s3m binary
+*.xm binary
+
+# Unity video files
+*.mov binary
+*.mp4 binary
+*.avi binary
+*.asf binary
+*.mpg binary
+*.mpeg binary
+*.m4v binary
+
+# Unity font files
+*.ttf binary
+*.otf binary
+
+# Unity mesh files
+*.fbx binary
+*.dae binary
+*.3ds binary
+*.dxf binary
+*.obj binary
+*.skp binary
+*.blend binary
+*.mb binary
+*.ma binary
+
+# Unity archive files
+*.zip binary
+*.rar binary
+*.7z binary
+*.tar binary
+*.gz binary
+
+# Unity package files
+*.unitypackage binary
+
+# Unity build files
+*.apk binary
+*.aab binary
+*.ipa binary
+*.app binary
+
+# Unity cache files
+*.tmp binary
+*.temp binary
+
+# Unity log files
+*.log text=auto
+
+# Unity config files
+*.xml text=auto
+*.json text=auto
+*.yaml text=auto
+*.yml text=auto
+
+# Unity documentation
+*.md text=auto
+*.txt text=auto
+*.rtf text=auto
+
+# Unity project files
+*.sln text=auto
+*.csproj text=auto
+*.unityproj text=auto
+*.vcxproj text=auto
+*.vcxproj.filters text=auto
+
+# Unity version control
+.gitignore text=auto
+.gitattributes text=auto
+
+# Line ending normalization
+* text=auto
+
+# Ensure these files are always treated as text
+*.cs text
+*.js text
+*.boo text
+*.shader text
+*.cginc text
+*.cg text
+*.hlsl text
+*.xml text
+*.json text
+*.yaml text
+*.yml text
+*.md text
+*.txt text
+*.rtf text
+*.sln text
+*.csproj text
+*.unityproj text
+*.vcxproj text
+*.vcxproj.filters text
+*.asset text
+*.prefab text
+*.mat text
+*.controller text
+*.anim text
+*.unity text
+*.unitypackage text
+*.meta text
+*.log text
+.gitignore text
+.gitattributes text
+
+# Ensure these files are always treated as binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.tga binary
+*.tiff binary
+*.psd binary
+*.exr binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.aiff binary
+*.aif binary
+*.mod binary
+*.it binary
+*.s3m binary
+*.xm binary
+*.mov binary
+*.mp4 binary
+*.avi binary
+*.asf binary
+*.mpg binary
+*.mpeg binary
+*.m4v binary
+*.ttf binary
+*.otf binary
+*.fbx binary
+*.dae binary
+*.3ds binary
+*.dxf binary
+*.obj binary
+*.skp binary
+*.blend binary
+*.mb binary
+*.ma binary
+*.zip binary
+*.rar binary
+*.7z binary
+*.tar binary
+*.gz binary
+*.unitypackage binary
+*.apk binary
+*.aab binary
+*.ipa binary
+*.app binary
+*.tmp binary
+*.temp binary
